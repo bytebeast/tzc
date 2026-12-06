@@ -68,6 +68,9 @@ results in a clean Catppuccin-colored block.
 - **fzf timezone picker** - fuzzy-search the full IANA list, annotated with each
   zone's abbreviation and current UTC offset (search `IST` or `-8h`), and press
   `TAB` to select several zones at once
+- **Pick a date instead of typing one** - `--pick` walks you through fzf menus
+  for year, month, day, hour and minute, for working out when a teammate's
+  change landed or when next quarter's deploy hits each zone
 - **Tells you how long ago** - every result includes a friendly relative time
   like `31 days, 4 hours ago`
 - **Shell-alias friendly** - pass `--to` to skip the picker and bake your common
@@ -115,6 +118,7 @@ Then just run `tzc`.
 ```
 tzc [options] [timestamp]
 tzc                       # prompts for a timestamp, then opens the fzf picker
+tzc --pick [options]      # picks the date and time from fzf menus instead
 ```
 
 ### Examples
@@ -188,6 +192,25 @@ Relative     : 46 days, 3 hours, 50 minutes ago
 
 Duplicate zones are dropped, so a comma list that overlaps with a flag (or with
 an alias you wrapped it in) will not print the same zone twice.
+
+### Pick a date instead of typing one
+
+Someone says they made the change "last March 8th around 2:30 their time", or
+you are lining up a deployment for next spring. `--pick` walks you through fzf
+menus for the year (this year +/- 10), month, day, hour (24h, with AM/PM next to
+it) and minute (:00, :15, :30, :45), then converts the result like any other
+timestamp:
+
+```bash
+# the teammate's local time, converted to yours and London's
+tzc --pick --from Asia/Kolkata --to Europe/London
+
+# a future meeting in your own zone, shown for the whole team
+tzc --pick --to America/New_York,Europe/London,Asia/Kolkata
+```
+
+The picked time is read in `--from` (default: your local zone), so DST warnings
+still apply. Without fzf, `--pick` falls back to the normal timestamp prompt.
 
 ### The fzf picker
 
@@ -321,6 +344,7 @@ answer might be wrong:
 | Flag          | Description                                                                                                                                         |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `--to ZONE`   | Target timezone; skips the fzf picker (e.g. `--to Asia/Tokyo`). Repeatable, and accepts a comma-separated list, to convert to several zones at once |
+| `--pick`      | Pick the date and time from fzf menus (year, month, day, hour, quarter-hour) instead of typing a timestamp                                          |
 | `--from ZONE` | Timezone to assume for naive inputs (default: your local zone)                                                                                      |
 | `--day-first` | Read ambiguous numeric dates like `03/04/2026` as DD/MM (default MM/DD)                                                                             |
 | `--strict`    | Exit with status 3 when the result carries a warning (for scripts)                                                                                  |

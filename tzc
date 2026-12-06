@@ -59,6 +59,14 @@ Duplicates are dropped and the order you gave is preserved. In the fzf picker,
 press TAB to mark several zones (Shift-TAB to unmark) and Enter to convert to
 all of them at once.
 
+Picking a date instead of typing one
+------------------------------------
+--pick walks through fzf menus for year (this year +/- 10), month, day, hour
+and quarter-hour, then converts that time as if you had typed it. It is read
+in --from (default: local), e.g. a teammate's "March 8th, 2:30 PM":
+
+    tzc --pick --from Asia/Kolkata --to America/Los_Angeles
+
 Dependencies
 ------------
   * Python 3.9+ (uses the stdlib zoneinfo module).
@@ -69,6 +77,7 @@ Dependencies
 """
 
 import argparse
+import calendar
 import re
 import subprocess
 import sys
@@ -775,6 +784,72 @@ def pick_timezones_with_fzf():
     return [line.split()[0] for line in proc.stdout.splitlines() if line.strip()]
 
 
+def fzf_choose(prompt, lines):
+    """
+    Single-select fzf menu. Returns the first token of the chosen line, None
+    if fzf isn't installed, and raises ValueError if the menu was cancelled.
+    """
+    try:
+        proc = subprocess.run(
+            [
+                "fzf",
+                f"--prompt={prompt}",
+                "--height=60%",
+                "--reverse",
+                "--border",
+                # Keep calendar order while filtering: typing "1" in the day
+                # menu should list 01, 10, 11... not fzf's best-match ranking.
+                "--no-sort",
+            ],
+            input="\n".join(lines),
+            text=True,
+            capture_output=True,
+        )
+    except FileNotFoundError:
+        return None
+    choice = proc.stdout.split()
+    if not choice:
+        raise ValueError("No date selected.")
+    return choice[0]
+
+
+def pick_datetime(now=None):
+    """
+    Build a naive 'YYYY-MM-DD HH:MM:00' string from fzf menus: year (this year
+    +/- 10), month, day (the month's real length), hour (24h with AM/PM) and
+    quarter-hour. Returns None if fzf isn't installed.
+    """
+    now = now or datetime.now()
+    year = fzf_choose("Year> ", [str(y) for y in range(now.year - 10, now.year + 11)])
+    if year is None:
+        return None
+    year = int(year)
+    month = int(
+        fzf_choose(
+            f"Month ({year})> ",
+            [f"{m:02d}  {calendar.month_name[m]}" for m in range(1, 13)],
+        )
+    )
+    last_day = calendar.monthrange(year, month)[1]
+    day = int(
+        fzf_choose(
+            f"Day ({year}-{month:02d})> ",
+            [f"{d:02d}" for d in range(1, last_day + 1)],
+        )
+    )
+    hour = int(
+        fzf_choose(
+            f"Hour ({year}-{month:02d}-{day:02d})> ",
+            [f"{h:02d}  {h % 12 or 12} {'AM' if h < 12 else 'PM'}" for h in range(24)],
+        )
+    )
+    minute = fzf_choose(
+        f"Minute ({year}-{month:02d}-{day:02d} {hour:02d}:)> ",
+        ["00", "15", "30", "45"],
+    )
+    return f"{year}-{month:02d}-{day:02d} {hour:02d}:{minute}:00"
+
+
 def split_zone_names(values):
     """
     Flatten repeated --to flags into a list of zone names, also splitting on
@@ -953,6 +1028,14 @@ def main():
     )
     ap.add_argument("date", nargs="?", help="Date string (prompted if omitted).")
     ap.add_argument(
+        "--pick",
+        action="store_true",
+        help=(
+            "Pick the date and time from fzf menus (year, month, day, hour, "
+            "minute) instead of typing a timestamp. Read in --from or local time."
+        ),
+    )
+    ap.add_argument(
         "--to",
         action="append",
         metavar="TZ",
@@ -984,6 +1067,8 @@ def main():
     )
     ap.add_argument("-V", "--version", action="version", version=APP_VERSION)
     args = ap.parse_args()
+    if args.pick and args.date:
+        ap.error("--pick takes no timestamp argument")
 
     # Enable Catppuccin colors only for an interactive terminal (and honor
     # --no-color and the NO_COLOR convention).
@@ -1010,8 +1095,16 @@ def main():
                 "dates on the other side of a DST change. Use --from Region/City."
             )
 
-    # 1) Get the date string.
-    raw = args.date or input("Enter a date/time string: ").strip()
+    # 1) Get the date string: argument, --pick menus, or a prompt (also the
+    # --pick fallback when fzf is missing).
+    raw = args.date
+    if args.pick:
+        try:
+            raw = pick_datetime()
+        except ValueError as e:
+            print(f"Error: {e}", file=sys.stderr)
+            sys.exit(1)
+    raw = raw or input("Enter a date/time string: ").strip()
 
     # 2) Parse it.
     try:

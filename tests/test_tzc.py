@@ -422,3 +422,76 @@ def test_cli_out_of_range_relative_is_a_clean_error(value):
 def test_cli_unmappable_TZ_warns():
     r = run_cli("--to", "UTC", "2026-01-15 10:00:00", tz="EST5EDT,M3.2.0,M11.1.0")
     assert "Could not determine your IANA timezone" in r.stdout
+
+
+# ------------------------------------------------------------------ --pick
+
+
+def fake_fzf(monkeypatch, answers):
+    """Stand in for fzf: record each menu and answer with the next value."""
+    menus = []
+
+    def choose(prompt, lines):
+        menus.append(lines)
+        answer = answers[len(menus) - 1]
+        return answer if answer is None else str(answer)
+
+    monkeypatch.setattr(tzc, "fzf_choose", choose)
+    return menus
+
+
+def test_pick_builds_naive_timestamp(monkeypatch):
+    menus = fake_fzf(monkeypatch, [2028, 2, 29, 15, 45])
+    assert tzc.pick_datetime(now=NOW) == "2028-02-29 15:45:00"
+    years, months, days, hours, minutes = menus
+    assert years[0] == "2016" and years[-1] == "2036" and len(years) == 21
+    assert months[0] == "01  January" and months[-1] == "12  December"
+    assert days[0] == "01" and days[-1] == "29"
+    assert hours[0] == "00  12 AM" and hours[12] == "12  12 PM"
+    assert hours[15] == "15  3 PM" and len(hours) == 24
+    assert minutes == ["00", "15", "30", "45"]
+
+
+@pytest.mark.parametrize(
+    "year, month, last_day", [(2027, 2, "28"), (2026, 4, "30"), (2026, 12, "31")]
+)
+def test_pick_offers_real_month_length(monkeypatch, year, month, last_day):
+    menus = fake_fzf(monkeypatch, [year, month, 1, 0, 0])
+    tzc.pick_datetime(now=NOW)
+    assert menus[2][-1] == last_day
+
+
+def test_pick_without_fzf_returns_none(monkeypatch):
+    menus = fake_fzf(monkeypatch, [None])
+    assert tzc.pick_datetime(now=NOW) is None
+    assert len(menus) == 1
+
+
+def test_fzf_choose_cancel_raises(monkeypatch):
+    def cancelled(*a, **kw):
+        return subprocess.CompletedProcess(a, 130, stdout="", stderr="")
+
+    monkeypatch.setattr(tzc.subprocess, "run", cancelled)
+    with pytest.raises(ValueError, match="No date selected"):
+        tzc.fzf_choose("Year> ", ["2026"])
+
+
+def test_fzf_choose_returns_first_token(monkeypatch):
+    def picked(*a, **kw):
+        return subprocess.CompletedProcess(a, 0, stdout="15  3 PM\n", stderr="")
+
+    monkeypatch.setattr(tzc.subprocess, "run", picked)
+    assert tzc.fzf_choose("Hour> ", ["15  3 PM"]) == "15"
+
+
+def test_fzf_choose_missing_fzf_returns_none(monkeypatch):
+    def missing(*a, **kw):
+        raise FileNotFoundError
+
+    monkeypatch.setattr(tzc.subprocess, "run", missing)
+    assert tzc.fzf_choose("Year> ", ["2026"]) is None
+
+
+def test_cli_pick_with_timestamp_is_an_error():
+    r = run_cli("--pick", "--to", "UTC", "2026-01-01 00:00:00")
+    assert r.returncode == 2 and "--pick takes no timestamp" in r.stderr
