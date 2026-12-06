@@ -240,6 +240,7 @@
       <div class="card"><code>"31 days ago"</code><h3>Plain-English input</h3><p>Type <code>31 days, 4 hours ago</code> or <code>in 3 hours</code> and it resolves against now.</p></div>
       <div class="card"><code>--to A,B --to C</code><h3>Every zone at once</h3><p>Repeat <code>--to</code> or pass a comma list. One timestamp, one line per zone, ready for the postmortem timeline.</p></div>
       <div class="card"><code>fzf</code><h3>Fuzzy zone picker</h3><p>Search the full IANA list by name, abbreviation or offset (<code>-8h</code>). <code>TAB</code> to pick several.</p></div>
+      <div class="card"><code>--pick</code><h3>Pick a date, past or future</h3><p>No timestamp to paste? Pick year, month, day and hour from fzf menus to find when a teammate's change landed, or when next quarter's deploy hits every zone.</p></div>
       <div class="card"><code>Relative</code><h3>How long ago</h3><p>Every result ends with a friendly <code>31 days, 4 hours ago</code>, so you know if it's the incident or last month's noise.</p></div>
       <div class="card"><code>alias</code><h3>Alias friendly</h3><p><code>--to</code> skips the picker, so your usual zones, or your whole team, are one short word away.</p></div>
       <div class="card"><code>--strict</code><h3>Script safe</h3><p>Exits <code>3</code> when the result carries a warning, so a script never trusts a guess.</p></div>

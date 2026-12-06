@@ -68,6 +68,9 @@ results in a clean Catppuccin-colored block.
 - **fzf timezone picker** - fuzzy-search the full IANA list, annotated with each
   zone's abbreviation and current UTC offset (search `IST` or `-8h`), and press
   `TAB` to select several zones at once
+- **Pick a date instead of typing one** - `--pick` walks you through fzf menus
+  for year, month, day, hour and minute, for working out when a teammate's
+  change landed or when next quarter's deploy hits each zone
 - **Tells you how long ago** - every result includes a friendly relative time
   like `31 days, 4 hours ago`
 - **Shell-alias friendly** - pass `--to` to skip the picker and bake your common
@@ -115,6 +118,7 @@ Then just run `tzc`.
 ```
 tzc [options] [timestamp]
 tzc                       # prompts for a timestamp, then opens the fzf picker
+tzc --pick [options]      # picks the date and time from fzf menus instead
 ```
 
 ### Examples
