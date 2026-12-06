@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.4.0 (2026-12-06)
+
+### Features
+
+- **tzc**: add --pick to choose a date and time from fzf menus
+
+### Documentation
+
+- **changelog**: backfill v1.2.0 and v1.3.0 entries
+- **site**: add landing page with a live terminal demo
+- add --pick to README features, usage and site
+
+<!-- also in this release: ci -->
+
 ## v1.3.1 (2026-11-23)
 
 ### Bug Fixes
