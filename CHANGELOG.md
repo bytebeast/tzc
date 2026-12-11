@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.5.0 (2026-12-11)
+
+### Features
+
+- **tzc**: add a human-readable time column to the output
+- **tzc**: let the fzf picker match common city names
+
+### Documentation
+
+- show the human-readable time column in README and site
+
 ## v1.4.0 (2026-12-06)
 
 ### Features
