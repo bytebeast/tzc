@@ -104,9 +104,10 @@
   }
   .bar button:hover { color: var(--text); border-color: var(--surface1); }
   #screen {
-    /* The widest log line is ~99 columns; scale the font so it fits the window
-       on desktop, and scroll sideways instead of wrapping on small screens. */
-    font: clamp(10px, calc((var(--termw) - 44px) / 61), 14px)/1.6 var(--mono);
+    /* The widest line (a Converted to row) is ~114 columns; scale the font so
+       it fits the window on desktop, and scroll sideways instead of wrapping on
+       small screens. */
+    font: clamp(10px, calc((var(--termw) - 44px) / 70), 14px)/1.6 var(--mono);
     padding: 18px 20px 22px; height: calc(25 * 1.6em + 40px);
     overflow-x: auto; overflow-y: hidden; white-space: pre; color: var(--text);
   }
@@ -340,6 +341,17 @@ tzall() { tzc "$(pbpaste)" --to America/Los_Angeles,Asia/Kolkata; }</pre></div>
     return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}:${p.second}${frac} ${abbr} (${z})`;
   }
 
+  // Same as fmt_human(): 'Friday, December 11, 2026 8:50am'.
+  const humanFmts = {};
+  function fmtHuman(date, zone) {
+    humanFmts[zone] ||= new Intl.DateTimeFormat("en-US", {
+      timeZone: zone, hourCycle: "h12", weekday: "long", month: "long",
+      day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit",
+    });
+    const p = Object.fromEntries(humanFmts[zone].formatToParts(date).map(x => [x.type, x.value]));
+    return `${p.weekday}, ${p.month} ${p.day}, ${p.year} ${p.hour}:${p.minute}${p.dayPeriod.toLowerCase()}`;
+  }
+
   // Same as epoch_str(): whole seconds, fraction with trailing zeros dropped.
   function epochStr(date) {
     const t = date.getTime(), ms = t % 1000;
@@ -432,13 +444,17 @@ tzall() { tzc "$(pbpaste)" --to America/Los_Angeles,Asia/Kolkata; }</pre></div>
       () => { newLine(); put("  " + "-".repeat(21), "sur"); },
       () => row("Input string", raw, "b"),
       () => { newLine(); put(" ".repeat(14)); put("  -> parsed with explicit timezone", "sub"); },
-      () => row("Entered time", fmtDt(when, "UTC"), "sky"),
     ];
-    const conv = ZONES.map(z => fmtDt(when, z));
-    const width = Math.max(...conv.map(c => c.length));
-    conv.forEach((c, i) => out.push(() => row(i ? "" : "Converted to", `${c.padEnd(width)}   [${ZONES[i]}]`, "grn b")));
+    // Pad like block() in tzc so the human-readable column and [zone] tags line up.
+    const zones = ["UTC", ...ZONES];
+    const width = Math.max(...zones.map(z => fmtDt(when, z).length));
+    const both = z => `${fmtDt(when, z).padEnd(width)}   ${fmtHuman(when, z)}`;
+    const conv = ZONES.map(both);
+    const convWidth = Math.max(...conv.map(c => c.length));
+    out.push(() => row("Entered time", both("UTC"), "sky"));
+    conv.forEach((c, i) => out.push(() => row(i ? "" : "Converted to", `${c.padEnd(convWidth)}   [${ZONES[i]}]`, "grn b")));
     out.push(
-      () => row("UTC", fmtDt(when, "UTC"), "teal"),
+      () => row("UTC", both("UTC"), "teal"),
       () => row("Epoch seconds", epochStr(when), "pch"),
       () => row("Relative", humanDelta(when), "yel"),
       () => newLine(),
