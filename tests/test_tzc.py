@@ -34,6 +34,21 @@ def utc(p):
     return p.dt.astimezone(UTC).replace(tzinfo=None)
 
 
+# ---------------------------------------------------------------- picker
+
+
+def test_zone_line_lists_city_aliases_after_zone_name():
+    line = next(ln for ln in tzc.build_zone_lines() if ln.startswith("Asia/Kolkata "))
+    assert "Bangalore" in line
+    assert line.split()[0] == "Asia/Kolkata"
+
+
+def test_city_aliases_point_at_real_zones():
+    from zoneinfo import available_timezones
+
+    assert set(tzc.CITY_ALIASES) <= available_timezones()
+
+
 # ---------------------------------------------------------------- local zone
 
 

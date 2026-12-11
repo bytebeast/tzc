@@ -733,18 +733,52 @@ def zone_offset_label(zone):
     return f"{sign}{hours}:{minutes:02d}" if minutes else f"{sign}{hours}h"
 
 
+# IANA names each zone after one city, usually not the one you'd think to type
+# (Bangalore is Asia/Kolkata, San Francisco is America/Los_Angeles). These are
+# appended to the picker line purely so fzf can match them.
+CITY_ALIASES = {
+    "Africa/Johannesburg": "Cape Town, Pretoria",
+    "Africa/Lagos": "Abuja",
+    "America/Chicago": "Dallas, Houston, Austin, Minneapolis",
+    "America/Denver": "Salt Lake City",
+    "America/Los_Angeles": "San Francisco, Seattle, San Diego, Las Vegas",
+    "America/New_York": "Boston, Washington DC, Miami, Atlanta, Philadelphia",
+    "America/Sao_Paulo": "Rio de Janeiro, Brasilia",
+    "America/Toronto": "Ottawa, Montreal",
+    "Asia/Bangkok": "Hanoi",
+    "Asia/Dubai": "Abu Dhabi",
+    "Asia/Ho_Chi_Minh": "Saigon",
+    "Asia/Jerusalem": "Tel Aviv",
+    "Asia/Karachi": "Lahore, Islamabad",
+    "Asia/Kolkata": "Bangalore, Bengaluru, Mumbai, Delhi, Chennai, Hyderabad, Pune",
+    "Asia/Riyadh": "Jeddah",
+    "Asia/Shanghai": "Beijing, Shenzhen, Guangzhou",
+    "Asia/Tokyo": "Osaka, Kyoto",
+    "Australia/Sydney": "Canberra",
+    "Europe/Berlin": "Munich, Frankfurt, Hamburg",
+    "Europe/Istanbul": "Ankara",
+    "Europe/London": "Manchester, Edinburgh",
+    "Europe/Madrid": "Barcelona",
+    "Europe/Rome": "Milan",
+    "Europe/Zurich": "Geneva",
+    "Pacific/Auckland": "Wellington",
+}
+
+
 def build_zone_lines():
     """
-    Build 'Region/City   ABBR/ABBR   +offset' lines for fzf. Abbreviation and
-    UTC offset are on the same line, so a search like 'IST' surfaces every zone
-    that uses it (Asia/Kolkata, Europe/Dublin, Asia/Jerusalem, ...) and you can
-    also eyeball / search the offset (e.g. '-8h') to pick the right one.
+    Build 'Region/City   ABBR/ABBR   +offset   aliases' lines for fzf.
+    Abbreviation and UTC offset are on the same line, so a search like 'IST'
+    surfaces every zone that uses it (Asia/Kolkata, Europe/Dublin,
+    Asia/Jerusalem, ...) and you can also eyeball / search the offset (e.g.
+    '-8h') to pick the right one.
     """
     lines = []
     for zone in sorted(available_timezones()):
         abbr = zone_abbreviations(zone)
         offset = zone_offset_label(zone)
-        lines.append(f"{zone:<32}{abbr:<12}{offset}")
+        aliases = CITY_ALIASES.get(zone, "")
+        lines.append(f"{zone:<32}{abbr:<12}{offset:<8}{aliases}".rstrip())
     return lines
 
 
@@ -771,7 +805,7 @@ def pick_timezones_with_fzf():
                 # Search across the whole line so both zone name AND abbrev match.
                 "--nth=1..",
                 "--tiebreak=begin",
-                "--header=Type a zone name or an abbreviation (EST, PDT, IST, JST...). TAB selects multiple zones, Enter confirms.",
+                "--header=Type a city, zone name or abbreviation (Bangalore, EST, JST...). TAB selects multiple zones, Enter confirms.",
             ],
             input=lines,
             text=True,
