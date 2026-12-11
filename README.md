@@ -215,16 +215,18 @@ still apply. Without fzf, `--pick` falls back to the normal timestamp prompt.
 ### The fzf picker
 
 Run `tzc` with no `--to` and you get a fuzzy-searchable list of every IANA zone,
-each line annotated with its abbreviation(s) and current UTC offset:
+each line annotated with its abbreviation(s), current UTC offset, and a few big
+cities that share the zone:
 
 ```
-Asia/Kolkata                    IST         +5:30
-America/New_York                EST/EDT     -4h
-Europe/London                   GMT/BST     +1h
+Asia/Kolkata                    IST         +5:30   Bangalore, Bengaluru, Mumbai, Delhi, ...
+America/New_York                EST/EDT     -4h     Boston, Washington DC, Miami, ...
+Europe/London                   GMT/BST     +1h     Manchester, Edinburgh
 ```
 
-Search by zone name (`tokyo`), by abbreviation (`IST` surfaces India, Ireland,
-and Israel so you can pick the right one), or even by offset (`-8h`).
+Search by zone name (`tokyo`), by city (`bangalore`, `san francisco`), by
+abbreviation (`IST` surfaces India, Ireland, and Israel so you can pick the
+right one), or even by offset (`-8h`).
 
 The picker is multi-select: press `TAB` to mark a zone (`Shift-TAB` to unmark),
 mark as many as you want, then `Enter` to convert to all of them at once.
