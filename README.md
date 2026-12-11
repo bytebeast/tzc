@@ -66,8 +66,8 @@ results in a clean Catppuccin-colored block.
 - **Many zones at once** - repeat `--to` (or give it a comma-separated list) to
   convert one timestamp into every zone your team sits in, in one block
 - **fzf timezone picker** - fuzzy-search the full IANA list, annotated with each
-  zone's abbreviation and current UTC offset (search `IST` or `-8h`), and press
-  `TAB` to select several zones at once
+  zone's abbreviation, current UTC offset and a few big cities (search `IST`,
+  `-8h` or `bangalore`), and press `TAB` to select several zones at once
 - **Pick a date instead of typing one** - `--pick` walks you through fzf menus
   for year, month, day, hour and minute, for working out when a teammate's
   change landed or when next quarter's deploy hits each zone
