@@ -101,7 +101,7 @@ except ImportError:  # Python < 3.9
 import os
 
 __author__ = "github.com/bytebeast"
-APP_VERSION = "1.4.0"
+APP_VERSION = "1.5.0"
 
 # ============================================================
 # Catppuccin (Mocha) color scheme
