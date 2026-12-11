@@ -179,13 +179,13 @@ the block unchanged:
   ---------------------
 Input string : 2026-07-24T14:35:18Z
                 -> parsed with explicit timezone
-Entered time : 2026-07-24 14:35:18 UTC (+0000)
-Converted to : 2026-07-24 07:35:18 PDT (-0700)   [America/Los_Angeles]
-               2026-07-24 10:35:18 EDT (-0400)   [America/New_York]
-               2026-07-24 15:35:18 BST (+0100)   [Europe/London]
-               2026-07-24 20:05:18 IST (+0530)   [Asia/Kolkata]
-               2026-07-24 23:35:18 JST (+0900)   [Asia/Tokyo]
-UTC          : 2026-07-24 14:35:18 UTC (+0000)
+Entered time : 2026-07-24 14:35:18 UTC (+0000)   Friday, July 24, 2026 2:35pm
+Converted to : 2026-07-24 07:35:18 PDT (-0700)   Friday, July 24, 2026 7:35am    [America/Los_Angeles]
+               2026-07-24 10:35:18 EDT (-0400)   Friday, July 24, 2026 10:35am   [America/New_York]
+               2026-07-24 15:35:18 BST (+0100)   Friday, July 24, 2026 3:35pm    [Europe/London]
+               2026-07-24 20:05:18 IST (+0530)   Friday, July 24, 2026 8:05pm    [Asia/Kolkata]
+               2026-07-24 23:35:18 JST (+0900)   Friday, July 24, 2026 11:35pm   [Asia/Tokyo]
+UTC          : 2026-07-24 14:35:18 UTC (+0000)   Friday, July 24, 2026 2:35pm
 Epoch seconds: 1784903718
 Relative     : 46 days, 3 hours, 50 minutes ago
 ```
