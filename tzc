@@ -1009,6 +1009,15 @@ def fmt_dt(dt):
     return f"{base} {dt.strftime('%Z (%z)')}"
 
 
+def fmt_human(dt):
+    """'Friday, December 11, 2026 8:50am'."""
+    # dt.day and a hand-rolled 12h clock: %-d and %-I are glibc/BSD only, and %p
+    # follows the locale.
+    hour = dt.hour % 12 or 12
+    ampm = "am" if dt.hour < 12 else "pm"
+    return f"{dt:%A, %B} {dt.day}, {dt.year} {hour}:{dt:%M}{ampm}"
+
+
 def epoch_str(dt):
     """Exact Unix epoch seconds for an aware datetime, with any fraction."""
     delta = dt - EPOCH
@@ -1144,19 +1153,26 @@ def main():
         if title:
             print()
             print(paint(f"  {title}", "peach", bold=True))
-        row("Entered time", fmt_dt(when), "sky")
         conversions = [(target, when.astimezone(target)) for target in targets]
-        # Pad the timestamps to a common width so the [zone] tags line up when
-        # several zones are converted at once (%Z varies: JST, GMT+3, +0530, ...).
-        width = max(len(fmt_dt(converted)) for _, converted in conversions)
+        utc = when.astimezone(UTC)
+        # Pad the timestamps to a common width so the human-readable column and
+        # the [zone] tags line up (%Z varies: JST, GMT+3, +0530, ...).
+        stamps = [when, utc] + [converted for _, converted in conversions]
+        width = max(len(fmt_dt(d)) for d in stamps)
+        human_width = max(len(fmt_human(converted)) for _, converted in conversions)
+
+        def both(d):
+            return f"{fmt_dt(d):<{width}}   {fmt_human(d)}"
+
+        row("Entered time", both(when), "sky")
         for index, (target, converted) in enumerate(conversions):
             row(
                 "Converted to" if index == 0 else "",
-                f"{fmt_dt(converted):<{width}}   [{target.key}]",
+                f"{both(converted):<{width + 3 + human_width}}   [{target.key}]",
                 "green",
                 bold=True,
             )
-        row("UTC", fmt_dt(when.astimezone(UTC)), "teal")
+        row("UTC", both(utc), "teal")
         row("Epoch seconds", epoch_str(when), "peach")
         row("Relative", human_delta(when), "yellow")
 

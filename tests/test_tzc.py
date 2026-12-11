@@ -194,6 +194,19 @@ def test_fmt_dt_and_epoch_str_show_fractions():
 
 
 @pytest.mark.parametrize(
+    "dt,expected",
+    [
+        (datetime(2026, 12, 11, 8, 50, 15), "Friday, December 11, 2026 8:50am"),
+        (datetime(2026, 12, 1, 0, 5), "Tuesday, December 1, 2026 12:05am"),
+        (datetime(2026, 7, 4, 12, 0), "Saturday, July 4, 2026 12:00pm"),
+        (datetime(2026, 7, 4, 23, 59), "Saturday, July 4, 2026 11:59pm"),
+    ],
+)
+def test_fmt_human(dt, expected):
+    assert tzc.fmt_human(dt) == expected
+
+
+@pytest.mark.parametrize(
     "offset,expected",
     [
         (timedelta(milliseconds=-500), "-0.5"),
@@ -396,6 +409,24 @@ def test_cli_shows_both_readings_for_overlap():
     assert "2026-11-01 08:30:00 UTC" in r.stdout
     assert "2026-11-01 09:30:00 UTC" in r.stdout
     assert "!!" in r.stdout
+
+
+def test_cli_human_time_column_lines_up():
+    r = run_cli("--to", "Europe/London", "--to", "Asia/Kolkata", "2026-12-11 08:50:15Z")
+    assert r.returncode == 0
+    lines = r.stdout.splitlines()
+    rows = {
+        "Friday, December 11, 2026 8:50am": 3,  # entered, London, UTC
+        "Friday, December 11, 2026 2:20pm": 1,  # Kolkata
+    }
+    starts = set()
+    for human, count in rows.items():
+        hits = [line for line in lines if human in line]
+        assert len(hits) == count, r.stdout
+        starts |= {line.index(human) for line in hits}
+    assert len(starts) == 1, r.stdout
+    zones = [line for line in lines if "[" in line]
+    assert len({line.index("[") for line in zones}) == 1, r.stdout
 
 
 def test_cli_strict_exit_code():
