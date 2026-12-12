@@ -30,3 +30,15 @@ indent-style = "space"
 
 [tool.pytest.ini_options]
 addopts = "-ra -q"
+
+[tool.coverage.run]
+branch = true
+# The CLI tests run tzc in a subprocess. Without this patch (coverage 7.10+)
+# main() reports as untested even though every CLI test goes through it.
+patch = ["subprocess"]
+# tzc has no .py extension, so it has to be named rather than found by source.
+include = ["tzc", ".github/scripts/release.py"]
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 90

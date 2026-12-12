@@ -5,6 +5,7 @@ depends on "now" passes a fixed `now`, so results do not change with the date.
 """
 
 import importlib.util
+import io
 import os
 import subprocess
 import sys
@@ -49,6 +50,55 @@ def test_city_aliases_point_at_real_zones():
     assert set(tzc.CITY_ALIASES) <= available_timezones()
 
 
+def fake_run(monkeypatch, stdout):
+    """Stand in for subprocess.run; stdout=None means fzf is not installed."""
+
+    def run(*a, **kw):
+        if stdout is None:
+            raise FileNotFoundError
+        return subprocess.CompletedProcess(a, 0, stdout=stdout, stderr="")
+
+    monkeypatch.setattr(tzc.subprocess, "run", run)
+
+
+def test_picker_returns_every_marked_zone(monkeypatch):
+    fake_run(
+        monkeypatch,
+        "Asia/Tokyo                      JST         +9h\n"
+        "Asia/Kolkata                    IST         +5:30   Bangalore\n",
+    )
+    assert tzc.pick_timezones_with_fzf() == ["Asia/Tokyo", "Asia/Kolkata"]
+
+
+@pytest.mark.parametrize("stdout, expected", [("", []), (None, None)])
+def test_picker_cancelled_or_missing(monkeypatch, stdout, expected):
+    fake_run(monkeypatch, stdout)
+    assert tzc.pick_timezones_with_fzf() == expected
+
+
+def test_to_flags_split_on_commas_and_drop_duplicates():
+    zones = tzc.resolve_target_tzs(["Asia/Tokyo, ,UTC", "Asia/Tokyo"])
+    assert [z.key for z in zones] == ["Asia/Tokyo", "UTC"]
+
+
+def test_to_unknown_zone_is_a_friendly_error():
+    with pytest.raises(ValueError, match="Unknown timezone: 'Not/AZone'"):
+        tzc.resolve_target_tzs(["Not/AZone"])
+
+
+def test_no_fzf_falls_back_to_text_prompt(monkeypatch):
+    fake_run(monkeypatch, None)
+    monkeypatch.setattr("builtins.input", lambda _: "Europe/London, Asia/Tokyo")
+    zones = tzc.resolve_target_tzs(None)
+    assert [z.key for z in zones] == ["Europe/London", "Asia/Tokyo"]
+
+
+def test_cancelled_picker_is_an_error(monkeypatch):
+    fake_run(monkeypatch, "")
+    with pytest.raises(ValueError, match="No target timezone selected"):
+        tzc.resolve_target_tzs([])
+
+
 # ---------------------------------------------------------------- local zone
 
 
@@ -81,6 +131,51 @@ def test_local_tz_reads_TZ(monkeypatch):
     monkeypatch.setenv("TZ", "Asia/Tokyo")
     tz, is_iana = tzc.local_tz()
     assert is_iana and tz.key == "Asia/Tokyo"
+
+
+def _no_etc_files(monkeypatch, readlink="", realpath="", timezone_file=None):
+    """Fake /etc/localtime and /etc/timezone; None means the file is missing."""
+    monkeypatch.delenv("TZ", raising=False)
+
+    def fake(value):
+        def f(path, *a, **kw):
+            if value is None:
+                raise OSError(path)
+            return value
+
+        return f
+
+    monkeypatch.setattr(tzc.os, "readlink", fake(readlink))
+    monkeypatch.setattr(tzc.os.path, "realpath", fake(realpath))
+    opener = fake(None if timezone_file is None else io.StringIO(timezone_file))
+    # A module global shadows the builtin for tzc only, not for pytest.
+    monkeypatch.setattr(tzc, "open", opener, raising=False)
+
+
+def test_local_tz_reads_etc_localtime_symlink(monkeypatch):
+    _no_etc_files(monkeypatch, readlink="/var/db/timezone/zoneinfo/Europe/Paris")
+    assert tzc.local_tz() == (ZoneInfo("Europe/Paris"), True)
+
+
+def test_local_tz_follows_chained_symlink(monkeypatch):
+    # /etc/localtime -> /etc/alt/localtime -> .../zoneinfo/Asia/Tokyo
+    _no_etc_files(
+        monkeypatch,
+        readlink="/etc/alt/localtime",
+        realpath="/usr/share/zoneinfo/Asia/Tokyo",
+    )
+    assert tzc.local_tz() == (ZoneInfo("Asia/Tokyo"), True)
+
+
+def test_local_tz_falls_back_to_etc_timezone(monkeypatch):
+    _no_etc_files(monkeypatch, readlink=None, timezone_file="Europe/Berlin\n")
+    assert tzc.local_tz() == (ZoneInfo("Europe/Berlin"), True)
+
+
+def test_local_tz_gives_up_with_fixed_offset(monkeypatch):
+    _no_etc_files(monkeypatch, readlink=None)
+    tz, is_iana = tzc.local_tz()
+    assert not is_iana and not isinstance(tz, ZoneInfo)
 
 
 def test_local_tz_unmappable_TZ_does_not_fall_back_to_etc_localtime(monkeypatch):
@@ -393,6 +488,29 @@ def test_garbage_raises():
         parse("not a date")
 
 
+# ------------------------------------------------------------- output
+
+
+def test_paint_colors_only_when_enabled(monkeypatch):
+    monkeypatch.setattr(tzc, "COLOR_ENABLED", True)
+    assert tzc.paint("x", "red", bold=True) == "\033[1m\033[38;2;243;139;168mx\033[0m"
+    assert tzc.paint("x", "no-such-color") == "x"
+    monkeypatch.setattr(tzc, "COLOR_ENABLED", False)
+    assert tzc.paint("x", "red") == "x"
+
+
+@pytest.mark.parametrize(
+    "then, expected",
+    [
+        (NOW, "just now"),
+        (NOW - timedelta(seconds=1), "1 second ago"),
+        (NOW + timedelta(days=400, hours=2, seconds=5), "in 1 year, 35 days, 2 hours"),
+    ],
+)
+def test_human_delta(then, expected):
+    assert tzc.human_delta(then, now=NOW) == expected
+
+
 # ------------------------------------------------------------------- CLI
 
 
@@ -461,6 +579,18 @@ def test_cli_bad_from_zone_is_a_clean_error():
 )
 def test_cli_out_of_range_relative_is_a_clean_error(value):
     r = run_cli("--to", "UTC", value)
+    assert r.returncode == 1 and r.stderr.startswith("Error:")
+    assert "Traceback" not in r.stderr
+
+
+def test_cli_bad_to_zone_is_a_clean_error():
+    r = run_cli("--to", "Not/AZone", "2026-01-01 00:00:00")
+    assert r.returncode == 1 and "Unknown timezone" in r.stderr
+    assert "Traceback" not in r.stderr
+
+
+def test_cli_unparseable_date_is_a_clean_error():
+    r = run_cli("--to", "UTC", "not a date")
     assert r.returncode == 1 and r.stderr.startswith("Error:")
     assert "Traceback" not in r.stderr
 

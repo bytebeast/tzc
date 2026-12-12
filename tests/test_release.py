@@ -39,6 +39,31 @@ def test_breaking_change_footer_both_spellings():
     assert release.parse("feat: x", "BREAKING CHANGE: dropped y")["breaking"]
 
 
+# ----------------------------------------------------------- changelog
+
+
+def test_changelog_lists_breaking_changes_and_unlisted_types():
+    parsed = [
+        release.parse("feat(api)!: drop v1 endpoints", ""),
+        release.parse("fix: off by one (AH-9)", ""),
+        release.parse("ci: cache pip", ""),
+    ]
+    entry = release.changelog_entry("2.0.0", parsed)
+    assert "### Features\n\n- **api**: drop v1 endpoints\n" in entry
+    assert "- off by one (AH-9)" in entry
+    assert "### Breaking Changes\n\n- **api**: drop v1 endpoints\n" in entry
+    assert "<!-- also in this release: ci -->" in entry
+
+
+def test_changelog_entry_goes_under_the_header(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    path = tmp_path / "CHANGELOG.md"
+    release.write_changelog("## v0.1.0\n", dry_run=False)
+    assert path.read_text() == "# Changelog\n\n## v0.1.0\n"
+    release.write_changelog("## v0.2.0\n", dry_run=False)
+    assert path.read_text() == "# Changelog\n\n## v0.2.0\n\n## v0.1.0\n"
+
+
 # ----------------------------------------------------------- version files
 
 
