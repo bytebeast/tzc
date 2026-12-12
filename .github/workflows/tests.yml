@@ -14,13 +14,19 @@ permissions:
 jobs:
   pytest:
     name: pytest and coverage (${{ matrix.python-version }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         # Both ends of requires-python in pyproject.toml. tzc carries 3.9
         # fallbacks (datetime.UTC) that only a 3.9 run exercises.
-        python-version: ["3.9", "3.14"]
+        include:
+          # setup-python has no 3.9 build for Ubuntu 26.04 (ubuntu-latest), so
+          # this job breaks again when GitHub retires the 24.04 image.
+          - python-version: "3.9"
+            os: ubuntu-24.04
+          - python-version: "3.14"
+            os: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
