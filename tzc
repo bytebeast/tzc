@@ -69,7 +69,7 @@ in --from (default: local), e.g. a teammate's "March 8th, 2:30 PM":
 
 Dependencies
 ------------
-  * Python 3.9+ (uses the stdlib zoneinfo module).
+  * Python 3.11+ (uses the stdlib zoneinfo module).
   * fzf on your PATH for interactive timezone picking. If fzf is missing, or
     you pass --to, the script falls back to a plain text prompt / those values.
   * On some minimal Linux installs you may need the IANA tz database:
@@ -83,20 +83,16 @@ import subprocess
 import sys
 from datetime import datetime, timedelta, timezone
 
-# datetime.UTC is an alias for datetime.timezone.utc that was only added in
-# Python 3.11. Importing it unconditionally makes the whole script fail on 3.9
-# and 3.10 with "ImportError: cannot import name 'UTC' from 'datetime'", so
-# fall back to the older spelling when it is missing.
+# datetime.UTC is new in 3.11, so this is the first import an older Python
+# fails on. tzc is installed by curl, not pip, so nothing enforces
+# requires-python: say so instead of showing a traceback.
 try:
     from datetime import UTC
 except ImportError:  # Python < 3.11
-    UTC = timezone.utc
-
-try:
-    from zoneinfo import ZoneInfo, available_timezones
-except ImportError:  # Python < 3.9
-    print("This script needs Python 3.9+ (zoneinfo).", file=sys.stderr)
+    print("This script needs Python 3.11+.", file=sys.stderr)
     sys.exit(1)
+
+from zoneinfo import ZoneInfo, available_timezones
 
 import os
 
@@ -640,9 +636,8 @@ def parse_datetime(s, default_tz, day_first=False, now=None):
         res.warnings = slash_warnings + res.warnings
         return res
 
-    # Try the fast stdlib ISO parser first (very permissive on 3.11+; on 3.9 and
-    # 3.10 it only accepts strict isoformat() output, so more inputs simply fall
-    # through to the strptime patterns below - same result, marginally slower).
+    # Try the fast stdlib ISO parser first (very permissive on 3.11+); anything
+    # it rejects falls through to the strptime patterns below.
     try:
         dt = datetime.fromisoformat(norm)
         if dt.tzinfo is None:
