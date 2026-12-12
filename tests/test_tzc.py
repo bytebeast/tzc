@@ -9,7 +9,7 @@ import io
 import os
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -22,7 +22,6 @@ _spec = importlib.util.spec_from_loader("tzc", _loader)
 tzc = importlib.util.module_from_spec(_spec)
 _loader.exec_module(tzc)
 
-UTC = timezone.utc
 LA = ZoneInfo("America/Los_Angeles")
 NOW = datetime(2026, 10, 10, 14, 0, tzinfo=UTC)
 

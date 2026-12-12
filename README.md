@@ -7,7 +7,7 @@
 
 <p align="center">
   <img alt="License" src="https://img.shields.io/badge/License-MIT-a6e3a1?style=flat-square">
-  <img alt="Python" src="https://img.shields.io/badge/Python-3.9+-cba6f7?style=flat-square">
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.11+-cba6f7?style=flat-square">
   <img alt="Shell" src="https://img.shields.io/badge/shell-bash%20%7C%20zsh-89b4fa?style=flat-square">
   <img alt="fzf" src="https://img.shields.io/badge/picker-fzf-fab387?style=flat-square">
   <img alt="PRs welcome" src="https://img.shields.io/badge/PRs-welcome-a6e3a1?style=flat-square">
@@ -84,7 +84,7 @@ results in a clean Catppuccin-colored block.
 
 ## Requirements
 
-- **Python 3.9+** (uses the standard-library `zoneinfo` module)
+- **Python 3.11+** (uses the standard-library `zoneinfo` module)
 - **[fzf](https://github.com/junegunn/fzf)** for the interactive timezone
   picker, including `TAB` multi-select. Optional: if `fzf` is not installed, or
   you pass `--to`, `tzc` falls back to a plain text prompt (which accepts a

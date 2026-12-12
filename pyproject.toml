@@ -8,7 +8,7 @@ name = "tzc"
 version = "1.5.0"
 
 # THE single source of truth for the minimum Python version.
-requires-python = ">=3.9"
+requires-python = ">=3.11"
 
 [tool.ruff]
 # 88 is ruff's default and matches how the script is already written; every
