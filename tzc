@@ -97,7 +97,7 @@ from zoneinfo import ZoneInfo, available_timezones
 import os
 
 __author__ = "github.com/bytebeast"
-APP_VERSION = "1.5.0"
+APP_VERSION = "2.0.0"
 
 # ============================================================
 # Catppuccin (Mocha) color scheme

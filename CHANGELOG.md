@@ -1,5 +1,21 @@
 # Changelog
 
+## v2.0.0 (2026-12-12)
+
+### Features
+
+- require python 3.11
+
+### Documentation
+
+- refresh social preview and mention picker city search
+
+### Breaking Changes
+
+- require python 3.11
+
+<!-- also in this release: ci -->
+
 ## v1.5.0 (2026-12-11)
 
 ### Features
